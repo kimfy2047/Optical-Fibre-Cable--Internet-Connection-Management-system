@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NakshaTech Platform - Enhanced Fiber Network Management</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+            border-right: 1px solid #4a5568;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+        }
+
+        .main-content {
+            flex: 1;
+            position: relative;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            padding: 15px 20px;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        #map {
+            height: calc(100vh - 70px);
+            background: #000;
+        }
+
+        .control-panel {
+            margin-bottom: 25px;
+        }
+
+        .control-panel h3 {
+            color: #e2e8f0;
+            margin-bottom: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #718096;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #cbd5e0;
+            text-transform: uppercase;
+        }
+
+        .inactive-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            background: #2d3748;
+        }
+
+        .inactive-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #4a5568;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .inactive-item:hover {
+            background: #4a5568;
+        }
+
+        .inactive-item:last-child {
+            border-bottom: none;
+        }
+
+        .inactive-code {
+            font-weight: 600;
+            color: #f56565;
+        }
+
+        .inactive-location {
+            font-size: 12px;
+            color: #a0aec0;
+        }
+
+        .engineer-list {
+            margin-top: 20px;
+        }
+
+        .engineer-item {
+            padding: 12px;
+            background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%);
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 4px solid #48bb78;
+            transition: transform 0.2s ease;
+        }
+
+        .engineer-item:hover {
+            transform: translateX(5px);
+        }
+
+        .engineer-name {
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 5px;
+        }
+
+        .engineer-status {
+            font-size: 12px;
+            color: #68d391;
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(45, 55, 72, 0.95);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #4a5568;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .legend h4 {
+            color: #e2e8f0;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 8px;
+            border: 2px solid #fff;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-left: 8px;
+        }
+
+        .status-active { background: #48bb78; }
+        .status-inactive { background: #f56565; }
+        .status-maintenance { background: #ed8936; }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn.toggle-active {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .info-popup {
+            min-width: 200px;
+        }
+
+        .popup-header {
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .popup-content {
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .popup-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .popup-status.active {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .popup-status.inactive {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .popup-status.maintenance {
+            background: #feebc8;
+            color: #744210;
+        }
+
+        /* Custom scrollbar */
+        .inactive-list::-webkit-scrollbar,
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .inactive-list::-webkit-scrollbar-track,
+        .sidebar::-webkit-scrollbar-track {
+            background: #2d3748;
+        }
+
+        .inactive-list::-webkit-scrollbar-thumb,
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border-radius: 3px;
+        }
+
+        .inactive-list::-webkit-scrollbar-thumb:hover,
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #667eea;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes dataFlow {
+            0% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: -20; }
+        }
+
+        .fiber-connection {
+            animation: dataFlow 2s linear infinite;
+        }
+
+        .engineer-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        .connection-info {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: rgba(45, 55, 72, 0.95);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #4a5568;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            min-width: 250px;
+        }
+
+        .connection-info h4 {
+            color: #e2e8f0;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .connection-metric {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .metric-label {
+            color: #cbd5e0;
+        }
+
+        .metric-value {
+            color: #667eea;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="control-panel">
+                <h3>Network Overview</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-ous">0</div>
+                        <div class="stat-label">Total OUs</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="inactive-count">0</div>
+                        <div class="stat-label">Inactive</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="active-engineers">0</div>
+                        <div class="stat-label">Engineers</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-cable-length">0</div>
+                        <div class="stat-label">Cable KM</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h3>Inactive Optical Units</h3>
+                <div class="inactive-list" id="inactive-list">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h3>Field Engineers</h3>
+                <div class="engineer-list" id="engineer-list">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" onclick="refreshData()">Refresh Data</button>
+                <button class="btn" onclick="showAllInactive()">Show All Inactive</button>
+                <button class="btn" onclick="resetView()">Reset View</button>
+                <button class="btn" id="toggle-connections" onclick="toggleConnections()">Hide Connections</button>
+                <button class="btn" onclick="showNetworkTopology()">Network Topology</button>
+                <button class="btn" onclick="highlightCriticalPath()">Critical Path</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1>NakshaTech Platform</h1>
+                <div class="subtitle">Enhanced Fiber Optic Network Management & Spatial Analysis</div>
+            </div>
+            <div id="map"></div>
+            
+            <div class="legend">
+                <h4>Network Legend</h4>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #48bb78;"></div>
+                    Active Optical Units
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f56565;"></div>
+                    Inactive Optical Units
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ed8936;"></div>
+                    Maintenance Mode
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #667eea;"></div>
+                    Field Engineers
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #805ad5;"></div>
+                    Network Hubs
+                </div>
+                <div class="legend-item">
+                    <div style="width: 16px; height: 2px; background: #4ade80; margin-right: 8px;"></div>
+                    Active Fiber Connections
+                </div>
+                <div class="legend-item">
+                    <div style="width: 16px; height: 2px; background: #f87171; border: 1px dashed #fff; margin-right: 8px;"></div>
+                    Inactive Connections
+                </div>
+            </div>
+
+            <div class="connection-info" id="connection-info">
+                <h4>Connection Analytics</h4>
+                <div class="connection-metric">
+                    <span class="metric-label">Total Connections:</span>
+                    <span class="metric-value" id="total-connections">0</span>
+                </div>
+                <div class="connection-metric">
+                    <span class="metric-label">Active Connections:</span>
+                    <span class="metric-value" id="active-connections">0</span>
+                </div>
+                <div class="connection-metric">
+                    <span class="metric-label">Total Cable Length:</span>
+                    <span class="metric-value" id="cable-length">0 km</span>
+                </div>
+                <div class="connection-metric">
+                    <span class="metric-label">Avg Signal Strength:</span>
+                    <span class="metric-value" id="avg-signal">0 dBm</span>
+                </div>
+                <div class="connection-metric">
+                    <span class="metric-label">Network Load:</span>
+                    <span class="metric-value" id="network-load">0%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    
+    <script>
+        // Global variables
+        let map;
+        let networkData = {
+            opticalUnits: [],
+            engineers: [],
+            networkElements: []
+        };
+        let markers = {
+            opticalUnits: [],
+            engineers: [],
+            networkElements: []
+        };
+        let fiberConnections = [];
+        let showConnections = true;
+        let selectedHub = null;
+
+        // Initialize the map
+        function initMap() {
+            // Center on Bengaluru, Karnataka
+            map = L.map('map', {
+                zoomControl: true,
+                attributionControl: true
+            }).setView([12.9716, 77.5946], 11);
+
+            // Add Google Hybrid tile layer
+            L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                attribution: '© Google | NakshaTech Platform',
+                maxZoom: 20
+            }).addTo(map);
+        }
+
+        // Calculate distance between two points in kilometers
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371; // Earth's radius in kilometers
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Generate sample fiber optic network data
+        function generateSampleData() {
+            const bengaluruBounds = {
+                north: 13.1400,
+                south: 12.8000,
+                east: 77.8000,
+                west: 77.4000
+            };
+
+            // Generate Network Elements (Fiber Hubs)
+            const networkElements = [];
+            const hubLocations = [
+                { name: "Central Hub - MG Road", lat: 12.9758, lng: 77.6061, type: "primary_hub" },
+                { name: "Tech Hub - Electronic City", lat: 12.8458, lng: 77.6603, type: "secondary_hub" },
+                { name: "North Hub - Hebbal", lat: 13.0358, lng: 77.5970, type: "secondary_hub" },
+                { name: "East Hub - Whitefield", lat: 12.9698, lng: 77.7499, type: "secondary_hub" },
+                { name: "South Hub - Jayanagar", lat: 12.9279, lng: 77.5837, type: "secondary_hub" },
+                { name: "West Hub - Rajajinagar", lat: 12.9991, lng: 77.5503, type: "secondary_hub" }
+            ];
+
+            hubLocations.forEach((hub, index) => {
+                networkElements.push({
+                    id: `hub-${index + 1}`,
+                    name: hub.name,
+                    type: hub.type,
+                    location: [hub.lat, hub.lng],
+                    capacity: hub.type === 'primary_hub' ? 10000 : 5000,
+                    utilization: Math.random() * 80 + 10,
+                    status: 'active',
+                    connectedOUs: 0,
+                    totalCableLength: 0
+                });
+            });
+
+            // Generate Optical Units with enhanced spatial logic
+            const opticalUnits = [];
+            const ouStatuses = ['active', 'inactive', 'maintenance'];
+            const ouStatusWeights = [0.75, 0.20, 0.05];
+
+            for (let i = 1; i <= 150; i++) {
+                const lat = bengaluruBounds.south + Math.random() * (bengaluruBounds.north - bengaluruBounds.south);
+                const lng = bengaluruBounds.west + Math.random() * (bengaluruBounds.east - bengaluruBounds.west);
+                
+                // Weighted random status selection
+                let randomValue = Math.random();
+                let status = 'active';
+                let cumulativeWeight = 0;
+                for (let j = 0; j < ouStatuses.length; j++) {
+                    cumulativeWeight += ouStatusWeights[j];
+                    if (randomValue <= cumulativeWeight) {
+                        status = ouStatuses[j];
+                        break;
+                    }
+                }
+
+                // Find nearest hub with capacity considerations
+                let hubDistances = networkElements.map(hub => ({
+                    hub: hub,
+                    distance: calculateDistance(hub.location[0], hub.location[1], lat, lng)
+                }));
+
+                // Sort by distance and prefer hubs with lower utilization
+                hubDistances.sort((a, b) => {
+                    const aPriority = a.distance + (a.hub.utilization / 100) * 5; // Penalty for high utilization
+                    const bPriority = b.distance + (b.hub.utilization / 100) * 5;
+                    return aPriority - bPriority;
+                });
+
+                const assignedHub = hubDistances[0].hub;
+                const cableLength = hubDistances[0].distance;
+
+                // Update hub statistics
+                assignedHub.connectedOUs++;
+                assignedHub.totalCableLength += cableLength;
+
+                opticalUnits.push({
+                    id: `ou-${i.toString().padStart(3, '0')}`,
+                    ouCode: `BLR-OU-${i.toString().padStart(4, '0')}`,
+                    location: [lat, lng],
+                    status: status,
+                    capacity: Math.floor(Math.random() * 96) + 24,
+                    utilization: status === 'active' ? Math.random() * 90 + 5 : 0,
+                    lastStatusChange: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000),
+                    parentHub: assignedHub.id,
+                    parentHubName: assignedHub.name,
+                    area: getAreaName(lat, lng),
+                    cableLength: cableLength,
+                    signalStrength: status === 'active' ? Math.random() * -10 - 15 : -100, // dBm
+                    fiberType: Math.random() > 0.5 ? 'Single-mode' : 'Multi-mode',
+                    installationDate: new Date(Date.now() - Math.random() * 1000 * 24 * 60 * 60 * 1000) // Random date within ~3 years
+                });
+            }
+
+            // Generate Field Engineers
+            const engineers = [];
+            const engineerNames = [
+                "Rajesh Kumar", "Priya Sharma", "Amit Singh", "Sunita Rao", 
+                "Vikram Patel", "Anjali Gupta", "Ravi Krishnan", "Meera Nair"
+            ];
+
+            engineerNames.forEach((name, index) => {
+                const lat = bengaluruBounds.south + Math.random() * (bengaluruBounds.north - bengaluruBounds.south);
+                const lng = bengaluruBounds.west + Math.random() * (bengaluruBounds.east - bengaluruBounds.west);
+                
+                engineers.push({
+                    id: `eng-${index + 1}`,
+                    name: name,
+                    employeeId: `ENG${(index + 1).toString().padStart(3, '0')}`,
+                    location: [lat, lng],
+                    lastUpdate: new Date(),
+                    status: Math.random() > 0.1 ? 'active' : 'offline',
+                    currentTask: getRandomTask(),
+                    phone: `+91 ${Math.floor(Math.random() * 9000000000) + 1000000000}`,
+                    assignedArea: getAreaName(lat, lng)
+                });
+            });
+
+            return { opticalUnits, engineers, networkElements };
+        }
+
+        function getAreaName(lat, lng) {
+            const areas = [
+                "MG Road", "Brigade Road", "Commercial Street", "Koramangala", 
+                "Indiranagar", "Jayanagar", "Basavanagudi", "Malleswaram", 
+                "Rajajinagar", "Whitefield", "Electronic City", "HSR Layout", 
+                "BTM Layout", "JP Nagar", "Banashankari", "Yeshwanthpur"
+            ];
+            return areas[Math.floor(Math.random() * areas.length)];
+        }
+
+        function getRandomTask() {
+            const tasks = [
+                "Fiber cable installation", "OU maintenance", "Signal testing", 
+                "Equipment upgrade", "Troubleshooting", "Site survey", 
+                "Preventive maintenance", "Customer connection"
+            ];
+            return tasks[Math.floor(Math.random() * tasks.length)];
+        }
+
+        // Enhanced marker creation with connection details
+        function createOUMarker(ou) {
+            let color, iconClass;
+            switch (ou.status) {
+                case 'active':
+                    color = '#48bb78';
+                    iconClass = '●';
+                    break;
+                case 'inactive':
+                    color = '#f56565';
+                    iconClass = '●';
+                    break;
+                case 'maintenance':
+                    color = '#ed8936';
+                    iconClass = '●';
+                    break;
+            }
+
+            const icon = L.divIcon({
+                html: `<div style="
+                    background: ${color}; 
+                    width: 20px; 
+                    height: 20px; 
+                    border-radius: 50%; 
+                    border: 2px solid #fff; 
+                    display: flex; 
+                    align-items: center; 
+                    justify-content: center;
+                    color: white;
+                    font-size: 8px;
+                    font-weight: bold;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                    ${ou.status === 'active' ? 'box-shadow: 0 0 10px ' + color + ';' : ''}
+                ">${iconClass}</div>`,
+                className: 'custom-marker',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            const marker = L.marker(ou.location, { icon }).addTo(map);
+            
+            const popupContent = `
+                <div class="info-popup">
+                    <div class="popup-header">Optical Unit ${ou.ouCode}</div>
+                    <div class="popup-content">
+                        <strong>Location:</strong> ${ou.area}<br>
+                        <strong>Connected to:</strong> ${ou.parentHubName}<br>
+                        <strong>Cable Length:</strong> ${ou.cableLength.toFixed(2)} km<br>
+                        <strong>Capacity:</strong> ${ou.capacity} fibers<br>
+                        <strong>Utilization:</strong> ${ou.utilization.toFixed(1)}%<br>
+                        <strong>Signal Strength:</strong> ${ou.signalStrength.toFixed(1)} dBm<br>
+                        <strong>Fiber Type:</strong> ${ou.fiberType}<br>
+                        <strong>Installed:</strong> ${ou.installationDate.toLocaleDateString()}<br>
+                        <strong>Last Update:</strong> ${ou.lastStatusChange.toLocaleDateString()}
+                        <div class="popup-status ${ou.status}">${ou.status}</div>
+                    </div>
+                </div>
+            `;
+            
+            marker.bindPopup(popupContent);
+            
+            // Enhanced click events
+            marker.on('click', () => {
+                if (ou.status === 'inactive') {
+                    showNotification(`Inactive OU detected: ${ou.ouCode} in ${ou.area}`, 'warning');
+                }
+                highlightOUConnection(ou);
+            });
+
+            return marker;
+        }
+
+        function createEngineerMarker(engineer) {
+            const color = engineer.status === 'active' ? '#667eea' : '#a0aec0';
+            
+            const icon = L.divIcon({
+                html: `<div style="
+                    background: ${color}; 
+                    width: 24px; 
+                    height: 24px; 
+                    border-radius: 50%; 
+                    border: 3px solid #fff; 
+                    display: flex; 
+                    align-items: center; 
+                    justify-content: center;
+                    color: white;
+                    font-size: 12px;
+                    font-weight: bold;
+                    box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+                    ${engineer.status === 'active' ? 'animation: pulse 2s infinite;' : ''}
+                ">🔧</div>`,
+                className: 'custom-marker engineer-marker',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+
+            const marker = L.marker(engineer.location, { icon }).addTo(map);
+            
+            const popupContent = `
+                <div class="info-popup">
+                    <div class="popup-header">${engineer.name}</div>
+                    <div class="popup-content">
+                        <strong>Employee ID:</strong> ${engineer.employeeId}<br>
+                        <strong>Phone:</strong> ${engineer.phone}<br>
+                        <strong>Current Task:</strong> ${engineer.currentTask}<br>
+                        <strong>Assigned Area:</strong> ${engineer.assignedArea}<br>
+                        <strong>Last Update:</strong> ${engineer.lastUpdate.toLocaleString()}
+                        <div class="popup-status ${engineer.status}">${engineer.status}</div>
+                    </div>
+                </div>
+            `;
+            
+            marker.bindPopup(popupContent);
+            return marker;
+        }
+
+        function createNetworkElementMarker(element) {
+            const color = element.type === 'primary_hub' ? '#805ad5' : '#9f7aea';
+            const size = element.type === 'primary_hub' ? 30 : 24;
+            
+            const icon = L.divIcon({
+                html: `<div style="
+                    background: ${color}; 
+                    width: ${size}px; 
+                    height: ${size}px; 
+                    border-radius: 6px; 
+                    border: 3px solid #fff; 
+                    display: flex; 
+                    align-items: center; 
+                    justify-content: center;
+                    color: white;
+                    font-size: 14px;
+                    font-weight: bold;
+                    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+                    ${element.type === 'primary_hub' ? 'animation: pulse 2s infinite;' : ''}
+                ">🏢</div>`,
+                className: 'custom-marker network-element-marker',
+                iconSize: [size, size],
+                iconAnchor: [size/2, size/2]
+            });
+
+            const marker = L.marker(element.location, { icon }).addTo(map);
+            
+            const popupContent = `
+                <div class="info-popup">
+                    <div class="popup-header">${element.name}</div>
+                    <div class="popup-content">
+                        <strong>Type:</strong> ${element.type.replace('_', ' ').toUpperCase()}<br>
+                        <strong>Capacity:</strong> ${element.capacity.toLocaleString()} connections<br>
+                        <strong>Utilization:</strong> ${element.utilization.toFixed(1)}%<br>
+                        <strong>Connected OUs:</strong> ${element.connectedOUs}<br>
+                        <strong>Total Cable:</strong> ${element.totalCableLength.toFixed(2)} km<br>
+                        <div class="popup-status ${element.status}">${element.status}</div>
+                    </div>
+                </div>
+            `;
+            
+            marker.bindPopup(popupContent);
+            
+            // Add click event to show hub connections
+            marker.on('click', () => {
+                highlightHubConnections(element);
+                showNotification(`Showing connections for ${element.name}`, 'info');
+            });
+            
+            return marker;
+        }
+
+        // Enhanced fiber connection visualization
+        function drawFiberConnections() {
+            // Clear existing connections
+            fiberConnections.forEach(connection => map.removeLayer(connection));
+            fiberConnections = [];
+
+            if (!showConnections) return;
+
+            networkData.opticalUnits.forEach(ou => {
+                const parentHub = networkData.networkElements.find(hub => hub.id === ou.parentHub);
+                if (parentHub) {
+                    const color = getConnectionColor(ou);
+                    const weight = getConnectionWeight(ou);
+                    const opacity = ou.status === 'active' ? 0.8 : 0.4;
+                    
+                    // Create main fiber connection
+                    const polyline = L.polyline([ou.location, parentHub.location], {
+                        color: color,
+                        weight: weight,
+                        opacity: opacity,
+                        dashArray: ou.status === 'inactive' ? '8, 8' : 
+                                  ou.status === 'maintenance' ? '4, 4' : null,
+                        className: 'fiber-connection'
+                    }).addTo(map);
+                    
+                    // Add connection metadata
+                    const distance = ou.cableLength.toFixed(2);
+                    const connectionInfo = `
+                        <div style="font-size: 12px; text-align: center;">
+                            <strong>${ou.ouCode} ↔ ${parentHub.name}</strong><br>
+                            Distance: ${distance} km<br>
+                            Status: ${ou.status}<br>
+                            Signal: ${ou.signalStrength.toFixed(1)} dBm<br>
+                            Utilization: ${ou.utilization.toFixed(1)}%
+                        </div>
+                    `;
+                    
+                    polyline.bindPopup(connectionInfo);
+                    
+                    // Add hover effects
+                    polyline.on('mouseover', function() {
+                        this.setStyle({
+                            weight: weight + 2,
+                            opacity: 1
+                        });
+                    });
+                    
+                    polyline.on('mouseout', function() {
+                        this.setStyle({
+                            weight: weight,
+                            opacity: opacity
+                        });
+                    });
+                    
+                    fiberConnections.push(polyline);
+
+                    // Add intermediate points for long connections (>5km) to show routing
+                    if (ou.cableLength > 5) {
+                        addIntermediateRouting(ou, parentHub);
+                    }
+                }
+            });
+
+            // Draw hub-to-hub backbone connections
+            drawBackboneConnections();
+        }
+
+        function getConnectionColor(ou) {
+            if (ou.status === 'active') {
+                // Color based on utilization and signal strength
+                if (ou.utilization > 80 || ou.signalStrength < -25) {
+                    return '#ed8936'; // Orange for high load or weak signal
+                }
+                return '#4ade80'; // Green for healthy connections
+            } else if (ou.status === 'inactive') {
+                return '#f87171'; // Red for inactive
+            } else {
+                return '#fbbf24'; // Yellow for maintenance
+            }
+        }
+
+        function getConnectionWeight(ou) {
+            // Line thickness based on capacity and utilization
+            const baseWeight = 2;
+            const utilizationFactor = ou.utilization / 100;
+            const capacityFactor = ou.capacity / 120; // Normalize to max capacity
+            
+            return Math.max(1, baseWeight + (utilizationFactor * 3) + (capacityFactor * 2));
+        }
+
+        function addIntermediateRouting(ou, hub) {
+            // Add intermediate waypoints for realistic fiber routing
+            const midLat = (ou.location[0] + hub.location[0]) / 2;
+            const midLng = (ou.location[1] + hub.location[1]) / 2;
+            
+            // Add some realistic deviation for routing around obstacles
+            const deviationLat = (Math.random() - 0.5) * 0.01;
+            const deviationLng = (Math.random() - 0.5) * 0.01;
+            
+            const waypoint = [midLat + deviationLat, midLng + deviationLng];
+            
+            // Create segmented connection
+            const segment1 = L.polyline([ou.location, waypoint], {
+                color: getConnectionColor(ou),
+                weight: getConnectionWeight(ou),
+                opacity: 0.6,
+                dashArray: ou.status === 'inactive' ? '6, 6' : null
+            }).addTo(map);
+            
+            const segment2 = L.polyline([waypoint, hub.location], {
+                color: getConnectionColor(ou),
+                weight: getConnectionWeight(ou),
+                opacity: 0.6,
+                dashArray: ou.status === 'inactive' ? '6, 6' : null
+            }).addTo(map);
+            
+            // Add waypoint marker
+            const waypointMarker = L.circleMarker(waypoint, {
+                radius: 3,
+                fillColor: '#fbbf24',
+                color: '#fff',
+                weight: 1,
+                opacity: 0.8,
+                fillOpacity: 0.6
+            }).addTo(map);
+            
+            waypointMarker.bindPopup(`<div style="text-align: center; font-size: 11px;">
+                <strong>Fiber Junction</strong><br>
+                Route: ${ou.ouCode} → ${hub.name}
+            </div>`);
+            
+            fiberConnections.push(segment1, segment2, waypointMarker);
+        }
+
+        function drawBackboneConnections() {
+            // Connect secondary hubs to primary hub
+            const primaryHub = networkData.networkElements.find(hub => hub.type === 'primary_hub');
+            const secondaryHubs = networkData.networkElements.filter(hub => hub.type === 'secondary_hub');
+            
+            secondaryHubs.forEach(hub => {
+                const backboneConnection = L.polyline([hub.location, primaryHub.location], {
+                    color: '#a78bfa',
+                    weight: 6,
+                    opacity: 0.7,
+                    dashArray: '10, 5',
+                    className: 'backbone-connection'
+                }).addTo(map);
+                
+                const distance = calculateDistance(
+                    hub.location[0], hub.location[1],
+                    primaryHub.location[0], primaryHub.location[1]
+                );
+                
+                backboneConnection.bindPopup(`
+                    <div style="text-align: center; font-size: 12px;">
+                        <strong>Backbone Connection</strong><br>
+                        ${hub.name} ↔ ${primaryHub.name}<br>
+                        Distance: ${distance.toFixed(2)} km<br>
+                        Capacity: 1000 Gbps
+                    </div>
+                `);
+                
+                fiberConnections.push(backboneConnection);
+            });
+        }
+
+        // Highlight specific connections
+        function highlightOUConnection(ou) {
+            // Clear previous highlights
+            fiberConnections.forEach(connection => {
+                if (connection.setStyle) {
+                    connection.setStyle({ opacity: 0.3, weight: 2 });
+                }
+            });
+            
+            // Highlight the selected OU's connection
+            const parentHub = networkData.networkElements.find(hub => hub.id === ou.parentHub);
+            if (parentHub) {
+                fiberConnections.forEach(connection => {
+                    if (connection.getLatLngs) {
+                        const latlngs = connection.getLatLngs();
+                        if (latlngs.length >= 2) {
+                            const start = latlngs[0];
+                            const end = latlngs[latlngs.length - 1];
+                            
+                            // Check if this connection involves our OU
+                            const isOUConnection = (
+                                (Math.abs(start.lat - ou.location[0]) < 0.0001 && Math.abs(start.lng - ou.location[1]) < 0.0001) ||
+                                (Math.abs(end.lat - ou.location[0]) < 0.0001 && Math.abs(end.lng - ou.location[1]) < 0.0001)
+                            );
+                            
+                            if (isOUConnection) {
+                                connection.setStyle({
+                                    opacity: 1,
+                                    weight: getConnectionWeight(ou) + 3,
+                                    color: '#fbbf24' // Highlight color
+                                });
+                            }
+                        }
+                    }
+                });
+            }
+            
+            setTimeout(() => {
+                drawFiberConnections(); // Reset highlighting after 3 seconds
+            }, 3000);
+        }
+
+        function highlightHubConnections(hub) {
+            selectedHub = hub;
+            
+            // Clear previous highlights
+            fiberConnections.forEach(connection => {
+                if (connection.setStyle) {
+                    connection.setStyle({ opacity: 0.2, weight: 1 });
+                }
+            });
+            
+            // Highlight all connections to this hub
+            const connectedOUs = networkData.opticalUnits.filter(ou => ou.parentHub === hub.id);
+            
+            connectedOUs.forEach(ou => {
+                fiberConnections.forEach(connection => {
+                    if (connection.getLatLngs) {
+                        const latlngs = connection.getLatLngs();
+                        if (latlngs.length >= 2) {
+                            const start = latlngs[0];
+                            const end = latlngs[latlngs.length - 1];
+                            
+                            const isHubConnection = (
+                                (Math.abs(start.lat - hub.location[0]) < 0.0001 && Math.abs(start.lng - hub.location[1]) < 0.0001) ||
+                                (Math.abs(end.lat - hub.location[0]) < 0.0001 && Math.abs(end.lng - hub.location[1]) < 0.0001)
+                            );
+                            
+                            if (isHubConnection) {
+                                connection.setStyle({
+                                    opacity: 1,
+                                    weight: getConnectionWeight(ou) + 1,
+                                    color: getConnectionColor(ou)
+                                });
+                            }
+                        }
+                    }
+                });
+            });
+            
+            updateConnectionInfo(hub, connectedOUs);
+        }
+
+        // Display network data on map
+        function displayNetworkData() {
+            // Clear existing markers
+            markers.opticalUnits.forEach(marker => map.removeLayer(marker));
+            markers.engineers.forEach(marker => map.removeLayer(marker));
+            markers.networkElements.forEach(marker => map.removeLayer(marker));
+            
+            markers.opticalUnits = [];
+            markers.engineers = [];
+            markers.networkElements = [];
+
+            // Add network elements first (so they appear behind connections)
+            networkData.networkElements.forEach(element => {
+                const marker = createNetworkElementMarker(element);
+                markers.networkElements.push(marker);
+            });
+
+            // Add optical units
+            networkData.opticalUnits.forEach(ou => {
+                const marker = createOUMarker(ou);
+                markers.opticalUnits.push(marker);
+            });
+
+            // Add field engineers
+            networkData.engineers.forEach(engineer => {
+                const marker = createEngineerMarker(engineer);
+                markers.engineers.push(marker);
+            });
+
+            // Draw fiber connections
+            drawFiberConnections();
+        }
+
+        // Update sidebar information
+        function updateSidebar() {
+            // Calculate total cable length
+            const totalCableLength = networkData.opticalUnits.reduce((sum, ou) => sum + ou.cableLength, 0);
+            
+            // Update statistics
+            const totalOUs = networkData.opticalUnits.length;
+            const inactiveOUs = networkData.opticalUnits.filter(ou => ou.status === 'inactive');
+            const activeEngineers = networkData.engineers.filter(eng => eng.status === 'active');
+
+            document.getElementById('total-ous').textContent = totalOUs;
+            document.getElementById('inactive-count').textContent = inactiveOUs.length;
+            document.getElementById('active-engineers').textContent = activeEngineers.length;
+            document.getElementById('total-cable-length').textContent = totalCableLength.toFixed(1);
+
+            // Update inactive OUs list
+            const inactiveList = document.getElementById('inactive-list');
+            inactiveList.innerHTML = '';
+            
+            inactiveOUs.forEach(ou => {
+                const item = document.createElement('div');
+                item.className = 'inactive-item';
+                item.innerHTML = `
+                    <div>
+                        <div class="inactive-code">${ou.ouCode}</div>
+                        <div class="inactive-location">${ou.area} • ${ou.cableLength.toFixed(2)}km</div>
+                    </div>
+                    <span class="status-indicator status-inactive"></span>
+                `;
+                item.addEventListener('click', () => {
+                    map.setView(ou.location, 16);
+                    highlightOUConnection(ou);
+                    // Find and open the corresponding marker popup
+                    const marker = markers.opticalUnits.find(m => 
+                        m.getLatLng && m.getLatLng().lat === ou.location[0] && 
+                        m.getLatLng().lng === ou.location[1]
+                    );
+                    if (marker) {
+                        marker.openPopup();
+                    }
+                });
+                inactiveList.appendChild(item);
+            });
+
+            // Update engineers list
+            const engineerList = document.getElementById('engineer-list');
+            engineerList.innerHTML = '';
+            
+            networkData.engineers.forEach(engineer => {
+                const item = document.createElement('div');
+                item.className = 'engineer-item';
+                item.innerHTML = `
+                    <div class="engineer-name">${engineer.name}</div>
+                    <div class="engineer-status">
+                        ${engineer.currentTask} in ${engineer.assignedArea}
+                        <span class="status-indicator status-${engineer.status}"></span>
+                    </div>
+                `;
+                item.addEventListener('click', () => {
+                    map.setView(engineer.location, 15);
+                    // Find and open the corresponding marker popup
+                    const marker = markers.engineers.find(m => 
+                        m.getLatLng && m.getLatLng().lat === engineer.location[0] && 
+                        m.getLatLng().lng === engineer.location[1]
+                    );
+                    if (marker) {
+                        marker.openPopup();
+                    }
+                });
+                engineerList.appendChild(item);
+            });
+
+            updateConnectionAnalytics();
+        }
+
+        function updateConnectionAnalytics() {
+            const totalConnections = networkData.opticalUnits.length;
+            const activeConnections = networkData.opticalUnits.filter(ou => ou.status === 'active').length;
+            const totalCableLength = networkData.opticalUnits.reduce((sum, ou) => sum + ou.cableLength, 0);
+            const avgSignalStrength = networkData.opticalUnits
+                .filter(ou => ou.status === 'active')
+                .reduce((sum, ou) => sum + ou.signalStrength, 0) / activeConnections;
+            const networkLoad = networkData.opticalUnits
+                .filter(ou => ou.status === 'active')
+                .reduce((sum, ou) => sum + ou.utilization, 0) / activeConnections;
+
+            document.getElementById('total-connections').textContent = totalConnections;
+            document.getElementById('active-connections').textContent = activeConnections;
+            document.getElementById('cable-length').textContent = totalCableLength.toFixed(1) + ' km';
+            document.getElementById('avg-signal').textContent = avgSignalStrength.toFixed(1) + ' dBm';
+            document.getElementById('network-load').textContent = networkLoad.toFixed(1) + '%';
+        }
+
+        function updateConnectionInfo(hub, connectedOUs) {
+            const connectionInfo = document.getElementById('connection-info');
+            if (connectionInfo && hub) {
+                const totalCapacity = connectedOUs.reduce((sum, ou) => sum + ou.capacity, 0);
+                const avgUtilization = connectedOUs.reduce((sum, ou) => sum + ou.utilization, 0) / connectedOUs.length;
+                const totalCableLength = connectedOUs.reduce((sum, ou) => sum + ou.cableLength, 0);
+                
+                connectionInfo.innerHTML = `
+                    <h4>${hub.name} - Connection Details</h4>
+                    <div class="connection-metric">
+                        <span class="metric-label">Connected OUs:</span>
+                        <span class="metric-value">${connectedOUs.length}</span>
+                    </div>
+                    <div class="connection-metric">
+                        <span class="metric-label">Total Capacity:</span>
+                        <span class="metric-value">${totalCapacity} fibers</span>
+                    </div>
+                    <div class="connection-metric">
+                        <span class="metric-label">Avg Utilization:</span>
+                        <span class="metric-value">${avgUtilization.toFixed(1)}%</span>
+                    </div>
+                    <div class="connection-metric">
+                        <span class="metric-label">Cable Length:</span>
+                        <span class="metric-value">${totalCableLength.toFixed(2)} km</span>
+                    </div>
+                    <div class="connection-metric">
+                        <span class="metric-label">Hub Utilization:</span>
+                        <span class="metric-value">${hub.utilization.toFixed(1)}%</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Control functions
+        function refreshData() {
+            networkData = generateSampleData();
+            displayNetworkData();
+            updateSidebar();
+            showNotification('Network data refreshed successfully!', 'success');
+        }
+
+        function showAllInactive() {
+            const inactiveOUs = networkData.opticalUnits.filter(ou => ou.status === 'inactive');
+            if (inactiveOUs.length > 0) {
+                const bounds = L.latLngBounds(inactiveOUs.map(ou => ou.location));
+                map.fitBounds(bounds, { padding: [20, 20] });
+                
+                // Highlight all inactive connections
+                fiberConnections.forEach(connection => {
+                    if (connection.setStyle) {
+                        connection.setStyle({ opacity: 0.2 });
+                    }
+                });
+                
+                inactiveOUs.forEach(ou => {
+                    highlightOUConnection(ou);
+                });
+                
+                showNotification(`Showing ${inactiveOUs.length} inactive optical units`, 'warning');
+            } else {
+                showNotification('No inactive optical units found', 'info');
+            }
+        }
+
+        function resetView() {
+            map.setView([12.9716, 77.5946], 11);
+            drawFiberConnections(); // Reset all highlighting
+            updateConnectionAnalytics();
+            showNotification('View reset to default', 'info');
+        }
+
+        function toggleConnections() {
+            showConnections = !showConnections;
+            const btn = document.getElementById('toggle-connections');
+            
+            if (showConnections) {
+                drawFiberConnections();
+                btn.textContent = 'Hide Connections';
+                btn.classList.remove('toggle-active');
+                showNotification('Fiber connections visible', 'info');
+            } else {
+                fiberConnections.forEach(connection => map.removeLayer(connection));
+                fiberConnections = [];
+                btn.textContent = 'Show Connections';
+                btn.classList.add('toggle-active');
+                showNotification('Fiber connections hidden', 'info');
+            }
+        }
+
+        function showNetworkTopology() {
+            // Show full network topology with all connections highlighted
+            drawFiberConnections();
+            
+            // Create coverage areas around hubs
+            networkData.networkElements.forEach(hub => {
+                const connectedOUs = networkData.opticalUnits.filter(ou => ou.parentHub === hub.id);
+                if (connectedOUs.length > 0) {
+                    const maxDistance = Math.max(...connectedOUs.map(ou => ou.cableLength));
+                    
+                    const coverageCircle = L.circle(hub.location, {
+                        color: hub.type === 'primary_hub' ? '#805ad5' : '#9f7aea',
+                        fillColor: hub.type === 'primary_hub' ? '#805ad5' : '#9f7aea',
+                        fillOpacity: 0.1,
+                        radius: maxDistance * 1000, // Convert km to meters
+                        weight: 2,
+                        opacity: 0.5,
+                        dashArray: '5, 5'
+                    }).addTo(map);
+                    
+                    coverageCircle.bindPopup(`
+                        <div style="text-align: center;">
+                            <strong>${hub.name}</strong><br>
+                            Coverage Radius: ${maxDistance.toFixed(2)} km<br>
+                            Connected OUs: ${connectedOUs.length}
+                        </div>
+                    `);
+                    
+                    fiberConnections.push(coverageCircle);
+                }
+            });
+            
+            showNotification('Network topology view activated', 'success');
+        }
+
+        function highlightCriticalPath() {
+            // Find the most critical connections (high utilization, long distance, or poor signal)
+            const criticalOUs = networkData.opticalUnits.filter(ou => 
+                ou.status === 'active' && (
+                    ou.utilization > 85 || 
+                    ou.cableLength > 8 || 
+                    ou.signalStrength < -20
+                )
+            );
+            
+            // Highlight critical connections
+            fiberConnections.forEach(connection => {
+                if (connection.setStyle) {
+                    connection.setStyle({ opacity: 0.2, weight: 1 });
+                }
+            });
+            
+            criticalOUs.forEach(ou => {
+                fiberConnections.forEach(connection => {
+                    if (connection.getLatLngs) {
+                        const latlngs = connection.getLatLngs();
+                        if (latlngs.length >= 2) {
+                            const start = latlngs[0];
+                            const end = latlngs[latlngs.length - 1];
+                            
+                            const isOUConnection = (
+                                (Math.abs(start.lat - ou.location[0]) < 0.0001 && Math.abs(start.lng - ou.location[1]) < 0.0001) ||
+                                (Math.abs(end.lat - ou.location[0]) < 0.0001 && Math.abs(end.lng - ou.location[1]) < 0.0001)
+                            );
+                            
+                            if (isOUConnection) {
+                                connection.setStyle({
+                                    opacity: 1,
+                                    weight: 4,
+                                    color: '#ef4444' // Red for critical
+                                });
+                            }
+                        }
+                    }
+                });
+            });
+            
+            if (criticalOUs.length > 0) {
+                const bounds = L.latLngBounds(criticalOUs.map(ou => ou.location));
+                map.fitBounds(bounds, { padding: [50, 50] });
+                showNotification(`${criticalOUs.length} critical connections highlighted`, 'warning');
+            } else {
+                showNotification('No critical connections found', 'success');
+            }
+        }
+
+        // Real-time simulation functions
+        function simulateRealTimeUpdates() {
+            setInterval(() => {
+                // Simulate engineer movement
+                networkData.engineers.forEach(engineer => {
+                    if (engineer.status === 'active') {
+                        // Random movement within 500m
+                        const deltaLat = (Math.random() - 0.5) * 0.005;
+                        const deltaLng = (Math.random() - 0.5) * 0.005;
+                        
+                        engineer.location[0] += deltaLat;
+                        engineer.location[1] += deltaLng;
+                        engineer.lastUpdate = new Date();
+                        
+                        // Update marker position
+                        const marker = markers.engineers.find(m => 
+                            Math.abs(m.getLatLng().lat - engineer.location[0]) < 0.01 &&
+                            Math.abs(m.getLatLng().lng - engineer.location[1]) < 0.01
+                        );
+                        if (marker) {
+                            marker.setLatLng(engineer.location);
+                        }
+                    }
+                });
+
+                // Simulate signal strength fluctuations
+                networkData.opticalUnits.forEach(ou => {
+                    if (ou.status === 'active') {
+                        ou.signalStrength += (Math.random() - 0.5) * 2; // ±1 dBm variation
+                        ou.signalStrength = Math.max(-30, Math.min(-10, ou.signalStrength)); // Keep in realistic range
+                        
+                        // Occasionally trigger maintenance if signal is very poor
+                        if (ou.signalStrength < -28 && Math.random() < 0.05) {
+                            ou.status = 'maintenance';
+                            ou.lastStatusChange = new Date();
+                            showNotification(`OU ${ou.ouCode} switched to maintenance due to poor signal`, 'warning');
+                        }
+                    }
+                });
+
+                // Occasionally change OU status
+                if (Math.random() < 0.08) {
+                    const randomOU = networkData.opticalUnits[Math.floor(Math.random() * networkData.opticalUnits.length)];
+                    const statuses = ['active', 'inactive', 'maintenance'];
+                    let newStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                    
+                    // Bias towards fixing inactive units
+                    if (randomOU.status === 'inactive' && Math.random() < 0.7) {
+                        newStatus = 'active';
+                    }
+                    
+                    if (randomOU.status !== newStatus) {
+                        const oldStatus = randomOU.status;
+                        randomOU.status = newStatus;
+                        randomOU.lastStatusChange = new Date();
+                        
+                        if (newStatus === 'active' && oldStatus === 'inactive') {
+                            randomOU.signalStrength = Math.random() * -10 - 15;
+                            showNotification(`OU ${randomOU.ouCode} restored to service`, 'success');
+                        }
+                        
+                        // Update display
+                        displayNetworkData();
+                        updateSidebar();
+                    }
+                }
+
+                // Update analytics
+                updateConnectionAnalytics();
+            }, 8000); // Update every 8 seconds
+        }
+
+        // Add search functionality
+        function addSearchControl() {
+            const searchBox = L.control({ position: 'topright' });
+            searchBox.onAdd = function(map) {
+                const div = L.DomUtil.create('div', 'search-control');
+                div.innerHTML = `
+                    <input type="text" id="search-input" placeholder="Search OU Code, Engineer, Hub..." 
+                           style="padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 200px;">
+                    <button onclick="performSearch()" style="padding: 8px 12px; background: #667eea; color: white; border: none; border-radius: 4px; margin-left: 5px;">Search</button>
+                `;
+                return div;
+            };
+            searchBox.addTo(map);
+        }
+
+        function performSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            if (!query) return;
+
+            // Search in optical units
+            const foundOU = networkData.opticalUnits.find(ou => 
+                ou.ouCode.toLowerCase().includes(query) || 
+                ou.area.toLowerCase().includes(query)
+            );
+
+            if (foundOU) {
+                map.setView(foundOU.location, 16);
+                highlightOUConnection(foundOU);
+                const marker = markers.opticalUnits.find(m => 
+                    m.getLatLng && m.getLatLng().lat === foundOU.location[0] && 
+                    m.getLatLng().lng === foundOU.location[1]
+                );
+                if (marker && marker.openPopup) {
+                    marker.openPopup();
+                }
+                showNotification(`Found OU: ${foundOU.ouCode}`, 'success');
+                return;
+            }
+
+            // Search in engineers
+            const foundEngineer = networkData.engineers.find(eng => 
+                eng.name.toLowerCase().includes(query) || 
+                eng.employeeId.toLowerCase().includes(query)
+            );
+
+            if (foundEngineer) {
+                map.setView(foundEngineer.location, 15);
+                const marker = markers.engineers.find(m => 
+                    m.getLatLng && Math.abs(m.getLatLng().lat - foundEngineer.location[0]) < 0.001
+                );
+                if (marker && marker.openPopup) {
+                    marker.openPopup();
+                }
+                showNotification(`Found engineer: ${foundEngineer.name}`, 'success');
+                return;
+            }
+
+            // Search in hubs
+            const foundHub = networkData.networkElements.find(hub => 
+                hub.name.toLowerCase().includes(query)
+            );
+
+            if (foundHub) {
+                map.setView(foundHub.location, 14);
+                highlightHubConnections(foundHub);
+                const marker = markers.networkElements.find(m => 
+                    m.getLatLng && Math.abs(m.getLatLng().lat - foundHub.location[0]) < 0.001
+                );
+                if (marker && marker.openPopup) {
+                    marker.openPopup();
+                }
+                showNotification(`Found hub: ${foundHub.name}`, 'success');
+                return;
+            }
+
+            showNotification('No results found for: ' + query, 'warning');
+        }
+
+        // Add network statistics overlay
+        function addNetworkStatsOverlay() {
+            const statsControl = L.control({ position: 'topleft' });
+            statsControl.onAdd = function(map) {
+                const div = L.DomUtil.create('div', 'network-stats-overlay');
+                div.style.cssText = `
+                    background: rgba(45, 55, 72, 0.95); 
+                    padding: 15px; 
+                    border-radius: 8px; 
+                    color: white; 
+                    font-size: 12px;
+                    margin-top: 10px;
+                    min-width: 200px;
+                    backdrop-filter: blur(10px);
+                `;
+                div.innerHTML = `
+                    <h4 style="margin: 0 0 10px 0; color: #e2e8f0;">Network Health</h4>
+                    <div id="network-health-content">
+                        <!-- Updated by updateNetworkHealth() -->
+                    </div>
+                `;
+                return div;
+            };
+            statsControl.addTo(map);
+        }
+
+        function updateNetworkHealth() {
+            const activeCount = networkData.opticalUnits.filter(ou => ou.status === 'active').length;
+            const inactiveCount = networkData.opticalUnits.filter(ou => ou.status === 'inactive').length;
+            const maintenanceCount = networkData.opticalUnits.filter(ou => ou.status === 'maintenance').length;
+            const total = networkData.opticalUnits.length;
+            
+            const healthPercentage = ((activeCount / total) * 100).toFixed(1);
+            const avgUtilization = activeCount > 0 ? (networkData.opticalUnits
+                .filter(ou => ou.status === 'active')
+                .reduce((sum, ou) => sum + ou.utilization, 0) / activeCount).toFixed(1) : 0;
+
+            const healthContent = document.getElementById('network-health-content');
+            if (healthContent) {
+                healthContent.innerHTML = `
+                    <div style="margin-bottom: 8px;">
+                        <strong>Network Health:</strong> 
+                        <span style="color: ${healthPercentage > 90 ? '#48bb78' : healthPercentage > 75 ? '#ed8936' : '#f56565'}">${healthPercentage}%</span>
+                    </div>
+                    <div style="margin-bottom: 8px;">
+                        <strong>Avg Utilization:</strong> <span style="color: #667eea">${avgUtilization}%</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Active: ${activeCount}</span>
+                        <span>Inactive: ${inactiveCount}</span>
+                        <span>Maintenance: ${maintenanceCount}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize application
+        function initApplication() {
+            console.log('Initializing Enhanced NakshaTech Platform...');
+            
+            // Initialize map
+            initMap();
+            
+            // Generate and display data
+            networkData = generateSampleData();
+            displayNetworkData();
+            updateSidebar();
+            
+            // Add additional features
+            addSearchControl();
+            addNetworkStatsOverlay();
+            updateNetworkHealth();
+            
+            // Start real-time simulation
+            simulateRealTimeUpdates();
+            
+            // Update network health every 30 seconds
+            setInterval(updateNetworkHealth, 30000);
+            
+            console.log('Enhanced NakshaTech Platform initialized successfully!');
+            console.log(`Loaded ${networkData.opticalUnits.length} optical units`);
+            console.log(`Tracking ${networkData.engineers.length} field engineers`);
+            console.log(`Connected to ${networkData.networkElements.length} network elements`);
+            
+            // Auto-show network topology after 3 seconds
+            setTimeout(() => {
+                showNetworkTopology();
+            }, 3000);
+        }
+
+        // Enhanced keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            if (event.ctrlKey || event.metaKey) {
+                switch(event.key) {
+                    case 'r':
+                        event.preventDefault();
+                        refreshData();
+                        break;
+                    case 'i':
+                        event.preventDefault();
+                        showAllInactive();
+                        break;
+                    case 'h':
+                        event.preventDefault();
+                        resetView();
+                        break;
+                    case 'f':
+                        event.preventDefault();
+                        document.getElementById('search-input')?.focus();
+                        break;
+                    case 't':
+                        event.preventDefault();
+                        showNetworkTopology();
+                        break;
+                    case 'c':
+                        event.preventDefault();
+                        highlightCriticalPath();
+                        break;
+                    case 'n':
+                        event.preventDefault();
+                        toggleConnections();
+                        break;
+                }
+            }
+        });
+
+        // Enhanced search with Enter key support
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                const searchInput = document.getElementById('search-input');
+                if (searchInput) {
+                    searchInput.addEventListener('keypress', function(event) {
+                        if (event.key === 'Enter') {
+                            performSearch();
+                        }
+                    });
+                }
+            }, 1000);
+        });
+
+        // Add notification system
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                border-radius: 6px;
+                color: white;
+                font-weight: 500;
+                z-index: 10000;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                animation: slideIn 0.3s ease;
+                ${type === 'success' ? 'background: #48bb78;' : 
+                  type === 'warning' ? 'background: #ed8936;' : 
+                  type === 'error' ? 'background: #f56565;' : 
+                  'background: #667eea;'}
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+            .search-control {
+                background: rgba(255,255,255,0.95);
+                padding: 10px;
+                border-radius: 8px;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+                backdrop-filter: blur(10px);
+            }
+            
+            /* Enhanced fiber connection animations */
+            .fiber-connection {
+                stroke-dasharray: 20, 10;
+                animation: dataFlow 3s linear infinite;
+            }
+            
+            @keyframes dataFlow {
+                0% { stroke-dashoffset: 0; }
+                100% { stroke-dashoffset: -30; }
+            }
+            
+            /* Pulsing effect for critical connections */
+            .critical-connection {
+                animation: pulse 1.5s ease-in-out infinite;
+            }
+            
+            /* Hub glow effect */
+            .hub-marker {
+                filter: drop-shadow(0 0 10px rgba(128, 90, 213, 0.6));
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize the application when page loads
+        document.addEventListener('DOMContentLoaded', initApplication);
+
+        // Show welcome notification after initialization
+        setTimeout(() => {
+            showNotification('Enhanced NakshaTech Platform loaded! Keyboard shortcuts: Ctrl+T (topology), Ctrl+C (critical path), Ctrl+N (toggle connections)', 'success');
+        }, 4000);
+    </script>
+</body>
+</html>
+            
